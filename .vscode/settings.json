@@ -1,0 +1,6 @@
+{
+  // Building, flashing, and testing are all driven by run_tests.py.
+  // Board settings live in boards.ini, not here.
+  "C_Cpp.errorSquiggles": "disabled",
+  "C_Cpp.intelliSenseEngine": "Tag Parser"
+}
