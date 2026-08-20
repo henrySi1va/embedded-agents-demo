@@ -116,7 +116,13 @@ class Device:
         buffer = b""
         while not self._stop.is_set():
             try:
-                chunk = self._serial.read(256)
+                # Read only what has arrived. Asking for a fixed block instead
+                # would sit out the port's whole read timeout waiting for bytes
+                # that never come, and every line in that window would then be
+                # stamped at the same instant — which destroys the ordering the
+                # timing assertions depend on.
+                waiting = getattr(self._serial, "in_waiting", 0)
+                chunk = self._serial.read(waiting if waiting else 1)
             except Exception:
                 break
             if not chunk:

@@ -17,7 +17,11 @@
       "Bash(arduino-cli.exe --config-file arduino-cli.yaml compile --fqbn arduino:samd:nano_33_iot --build-property \"compiler.cpp.extra_flags=-DROLE_CHIME -DFW_HASH=deadbeef\" --output-dir build/smoke-chime smoke)",
       "Bash(arduino-cli.exe --config-file arduino-cli.yaml compile --fqbn arduino:samd:nano_33_iot smoke)",
       "Bash(sort -k1 -n)",
-      "Bash(rm -rf __pycache__ */__pycache__ .pytest_cache build)"
+      "Bash(rm -rf __pycache__ */__pycache__ .pytest_cache build)",
+      "Bash(arduino-cli.exe version *)",
+      "Bash(arduino-cli.exe --config-file arduino-cli.yaml lib list)",
+      "Bash(arduino-cli.exe --config-file arduino-cli.yaml core list)",
+      "Bash(arduino-cli.exe --config-file arduino-cli.yaml lib install ArduinoBLE)"
     ]
   }
 }
