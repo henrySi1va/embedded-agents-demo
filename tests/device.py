@@ -244,27 +244,37 @@ class Device:
             return [line for line in self.transcript if line.ts >= ts]
 
 
-def wait_for_link(device, timeout=25.0):
-    """Poll STATUS until the board reports an established BLE link.
+def read_status(device, timeout=5.0):
+    """Ask the board what it is doing right now and return the STATUS line."""
+    device.drain()
+    device.send("STATUS")
+    return device.expect("STATUS", timeout=timeout)
 
-    Polling beats waiting for a LINK_UP event: the link may already have come up
-    before the test started watching, and a stale LINK_UP sitting in the queue
-    would otherwise look like a fresh one.
+
+def wait_for_status(device, timeout=10.0, poll=0.25, **fields):
+    """Poll STATUS until every named field matches, e.g. link="down".
+
+    Polling beats waiting for an event: with the ringer's radio only up during a
+    ring, a LINK_UP/LINK_DOWN pair can come and go before a test starts
+    watching, and a stale one sitting in the queue looks like a fresh one.
     """
     deadline = time.monotonic() + timeout
     last = None
-    while time.monotonic() < deadline:
-        device.drain()
-        device.send("STATUS")
+    while True:
         try:
-            last = device.expect("STATUS", timeout=2.0)
+            last = read_status(device, timeout=2.0)
         except DeviceTimeout:
-            continue
-        if last.fields.get("link") == "up":
+            last = None
+        if last is not None and all(
+            last.fields.get(key) == str(value) for key, value in fields.items()
+        ):
             return last
-        time.sleep(0.5)
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(poll)
+    wanted = " ".join(f"{k}={v}" for k, v in fields.items())
     raise DeviceTimeout(
-        f"{device.role}: BLE link not up within {timeout:.0f}s "
+        f"{device.role}: STATUS never reported {wanted} within {timeout:.0f}s "
         f"(last status: {last.raw if last else 'no response'})"
     )
 
