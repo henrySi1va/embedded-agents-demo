@@ -11,7 +11,7 @@ import time
 import pytest
 
 import boards
-from device import Device, interleave, wait_for_link
+from device import Device, interleave, wait_for_status
 
 # Populated by the `devices` fixture so the failure hook can reach them.
 _ACTIVE_DEVICES = []
@@ -53,10 +53,13 @@ def devices(config):
                     f"board '{role}' is running firmware {actual_hash}, but "
                     f"{expected_hash} was just built — the upload did not take."
                 )
-        # Both boards must be paired before any test runs; a link failure here
-        # should read as a setup problem, not as every test failing separately.
+        # There is no standing link to wait for any more — the ringer connects
+        # only while ringing. What must be true before any test runs is that
+        # both boards answer STATUS and are idle; a board that boots straight
+        # into a connection, or never answers, should read as a setup problem
+        # rather than as every test failing separately.
         for device in opened.values():
-            wait_for_link(device)
+            wait_for_status(device, timeout=15.0, link="down")
         yield opened
     finally:
         for device in opened.values():
@@ -76,11 +79,15 @@ def chime(devices):
 
 @pytest.fixture(autouse=True)
 def fresh_state(devices):
-    """Return both boards to idle and clear pending output before each test."""
+    """Return both boards to idle and clear pending output before each test.
+
+    RESET abandons any ring still in flight and drops the ringer's link, so a
+    test that ends mid-transaction cannot leak a connection into the next one.
+    """
     _TEST_START[0] = time.monotonic()
     for device in devices.values():
         device.send("RESET")
-    time.sleep(0.1)
+    time.sleep(0.3)
     for device in devices.values():
         device.drain()
     yield

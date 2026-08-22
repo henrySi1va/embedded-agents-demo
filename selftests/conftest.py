@@ -9,7 +9,7 @@ import pytest
 
 from fake_board import fake_pair  # noqa: E402
 
-from device import Device, wait_for_link  # noqa: E402
+from device import Device, wait_for_status  # noqa: E402
 
 
 @pytest.fixture
@@ -22,10 +22,11 @@ def fake_devices():
     }
     for device in devices.values():
         device.expect_ready()
-    # Mirrors the hardware fixture: no test body runs until both boards are
-    # paired. Without this, every press is dropped for want of a link.
+    # Mirrors the hardware fixture: both boards must be idle and disconnected
+    # before a test body runs. There is no link to wait for — the ringer builds
+    # one per press.
     for device in devices.values():
-        wait_for_link(device, timeout=5.0)
+        wait_for_status(device, timeout=5.0, link="down")
     try:
         yield devices
     finally:

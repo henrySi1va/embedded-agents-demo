@@ -4,6 +4,11 @@ Tests run on the real hardware. There is no simulator and no host-side unit
 test layer: a test presses the button on one board over USB serial and waits for
 the other board to report that it lit its LED.
 
+The ringer connects only while ringing, so a test run is slower than the timings
+suggest: every press pays for a scan and a connection, and several tests then
+wait for the ringer to drop the link again. Budget seconds per ring, not
+milliseconds.
+
 ## WSL
 
 The Arduino CLI and the boards live on Windows; the agent runs in WSL. Two
@@ -101,7 +106,7 @@ Runs `selftests/` against a pair of simulated boards. No boards, no arduino-cli,
 no COM ports — it works with nothing plugged in. Three groups:
 
 - **`test_device.py`** — parsing, `expect()`, timeouts, `expect_silence()`,
-  transcripts. Confirms a hung board times out instead of hanging the suite, and
+  `wait_for_status()`, transcripts. Confirms a hung board times out instead of hanging the suite, and
   that unparseable serial noise cannot masquerade as an event.
 - **`test_boards.py`** — `boards.ini` handling, both shapes of
   `arduino-cli board list` JSON, firmware hashing, and the error messages for a
@@ -124,13 +129,17 @@ Every failure carries an interleaved, host-ordered transcript of **both** boards
 Serial transcript (both boards, host-ordered)
    0.000s  ringer  OK cmd=PRESS
    0.001s  ringer  EVT name=PRESS t=48210
-   0.004s  ringer  LOG ble: write to chime characteristic
-   1.982s  chime   LOG ble: peer disconnected
+   0.003s  ringer  LOG ble: scanning for Doorbell
+  10.006s  ringer  EVT name=RING_FAILED t=58215 reason=no_peer
+  10.007s  ringer  LOG ring failed: no_peer
 ```
 
-The ringer sent it, the chime never received it, and the chime dropped the link
-two seconds later. That is the intended debugging experience — start with the
-transcript, not with the assertion message.
+The ringer never found the chime — and the chime said nothing at all in that
+window, which points at the chime's advertising rather than at the ringer. That
+is the intended debugging experience: start with the transcript, not with the
+assertion message. A ring that works reads `PRESS`, `LINK_UP`, `RING_SENT`,
+`ACK_LED_ON`, `LINK_DOWN`, `CHIME_ON`, `CHIME_OFF`, `ACK_LED_OFF` — a missing
+line in that sequence says where it broke.
 
 ## Layout
 

@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from device import DeviceTimeout, Line, interleave, wait_for_link
+from device import DeviceTimeout, Line, interleave, wait_for_status
 
 
 # --- line parsing ------------------------------------------------------------
@@ -69,8 +69,8 @@ def test_expect_respects_its_deadline(fake_ringer):
 
 def test_expect_matches_extra_fields(fake_ringer):
     fake_ringer.send("STATUS")
-    line = fake_ringer.expect("STATUS", link="up")
-    assert line.fields["link"] == "up"
+    line = fake_ringer.expect("STATUS", link="down")
+    assert line.fields["link"] == "down"
 
 
 def test_expect_silence_passes_when_nothing_arrives(fake_chime):
@@ -92,19 +92,25 @@ def test_drain_discards_pending_events(fake_ringer):
         fake_ringer.expect("PRESS", timeout=0.3)
 
 
-# --- link state --------------------------------------------------------------
+# --- state polling -----------------------------------------------------------
 
-def test_wait_for_link_polls_until_up(fake_ringer):
-    status = wait_for_link(fake_ringer, timeout=5.0)
-    assert status.fields["link"] == "up"
+def test_wait_for_status_returns_once_the_fields_match(fake_ringer):
+    """The ringer is idle between rings: disconnected, not ringing."""
+    status = wait_for_status(fake_ringer, timeout=5.0, link="down", ringing=0)
+    assert status.fields["link"] == "down"
 
 
-def test_wait_for_link_times_out_when_the_peer_is_gone(fake_ringer, fake_chime):
+def test_wait_for_status_sees_a_state_that_arrives_late(fake_ringer, fake_chime):
+    """A ring is in flight straight after the press, and over a moment later."""
+    fake_ringer.send_and_expect("PRESS", "PRESS")
+    wait_for_status(fake_ringer, timeout=5.0, ringing=1)
+    wait_for_status(fake_ringer, timeout=5.0, ringing=0, link="down")
+
+
+def test_wait_for_status_times_out_when_the_state_never_comes(fake_ringer):
     fake_ringer.send("PING")
-    fake_ringer._serial.peer = None          # simulate a peer that never appears
-    fake_ringer._serial._set_linked(False)
-    with pytest.raises(DeviceTimeout, match="link not up"):
-        wait_for_link(fake_ringer, timeout=1.5)
+    with pytest.raises(DeviceTimeout, match="never reported"):
+        wait_for_status(fake_ringer, timeout=1.5, link="up")
 
 
 def test_reset_board_reboots_and_returns_the_banner(fake_ringer):

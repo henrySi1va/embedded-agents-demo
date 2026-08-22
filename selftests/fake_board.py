@@ -13,8 +13,10 @@ import threading
 import time
 
 CHIME_DURATION_S = 1.0
+ACK_DURATION_S = 1.0      # receipt LED on the ringer
+CONNECT_S = 0.3           # simulated scan + connect, paid on every press
 RING_LATENCY_S = 0.02     # simulated BLE write latency
-RECONNECT_S = 0.6         # simulated time to re-establish the link after a reboot
+ADVERTISE_S = 0.2         # chime is discoverable again this long after a boot
 
 
 class FakeBoard:
@@ -33,6 +35,9 @@ class FakeBoard:
         self._timers = []
         self.linked = False
         self.chiming = False
+        self.ringing = False      # ringer: a ring transaction is in flight
+        self.ack_led = False      # ringer: receipt LED
+        self.discoverable = False  # chime: advertising
         self._boot_time = time.monotonic()
         self.boot()
 
@@ -41,19 +46,23 @@ class FakeBoard:
     def boot(self):
         self._boot_time = time.monotonic()
         self.chiming = False
+        self.ringing = False
+        self.discoverable = False
         self._set_linked(False, announce=False)
         self._emit(f"READY role={self.role} fw={self.fw}")
         self._emit_log("boot complete")
-        # Both boards find each other again a moment later.
-        self._later(RECONNECT_S, self._establish_link)
+        if self.role == "chime":
+            # The chime is the always-on half: it starts advertising and waits.
+            self._later(ADVERTISE_S, self._advertise)
+        # The ringer starts nothing. Its radio comes up on a press and goes
+        # back down as soon as the write is acknowledged.
+
+    def _advertise(self):
+        self.discoverable = True
+        self._emit_log("ble: advertising as Doorbell")
 
     def _millis(self):
         return int((time.monotonic() - self._boot_time) * 1000)
-
-    def _establish_link(self):
-        self._set_linked(True)
-        if self.peer and not self.peer.linked:
-            self.peer._set_linked(True)
 
     def _set_linked(self, value, announce=True):
         if value == self.linked:
@@ -61,10 +70,55 @@ class FakeBoard:
         self.linked = value
         if not announce:
             return
-        if self.role == "ringer":
-            # Every LED transition emits its event — same rule as the firmware.
-            self._emit_event("LINK_LED_ON" if value else "LINK_LED_OFF")
         self._emit_event("LINK_UP" if value else "LINK_DOWN")
+
+    # -- ringer: one ring transaction per press ----------------------------
+
+    def _start_ring(self):
+        self.ringing = True
+        self._emit_log("ble: scanning for Doorbell")
+        self._later(CONNECT_S, self._connect)
+
+    def _connect(self):
+        if not (self.peer and self.peer.discoverable):
+            self._ring_failed("no_peer")
+            return
+        self._set_linked(True)
+        self.peer._set_linked(True)
+        self._later(RING_LATENCY_S, self._write)
+
+    def _write(self):
+        if not (self.linked and self.peer):
+            self._ring_failed("write_failed")
+            return
+        self.peer._ring()
+        # Acknowledged: emit the receipt, then drop the link straight away.
+        self._emit_event("RING_SENT")
+        self._set_ack_led(True)
+        self._disconnect()
+        self._later(ACK_DURATION_S, self._end_ring)
+
+    def _ring_failed(self, reason):
+        self._emit_event("RING_FAILED", f"reason={reason}")
+        self._emit_log(f"ring failed: {reason}")
+        self._disconnect()
+        self.ringing = False
+
+    def _end_ring(self):
+        self._set_ack_led(False)
+        self.ringing = False
+
+    def _disconnect(self):
+        if self.peer:
+            self.peer._set_linked(False)
+        self._set_linked(False)
+
+    def _set_ack_led(self, value):
+        # Every LED transition emits its event — same rule as the firmware.
+        if value == self.ack_led:
+            return
+        self.ack_led = value
+        self._emit_event("ACK_LED_ON" if value else "ACK_LED_OFF")
 
     def _ring(self):
         """Called by the peer ringer: light the LED for CHIME_DURATION_S."""
@@ -83,24 +137,32 @@ class FakeBoard:
         if command == "PRESS":
             self._emit_ok(command)
             self._emit_event("PRESS")
-            if self.linked and self.peer:
-                self._later(RING_LATENCY_S, self.peer._ring)
+            if self.ringing:
+                self._emit_log("press dropped: ring in progress")
             else:
-                self._emit_log("press dropped: no link")
+                self._start_ring()
         elif command == "STATUS":
             self._emit_ok(command)
+            state = (
+                f"ringing={1 if self.ringing else 0}"
+                if self.role == "ringer"
+                else f"chiming={1 if self.chiming else 0}"
+            )
             self._emit_event(
                 "STATUS",
                 f"link={'up' if self.linked else 'down'}",
-                f"chiming={1 if self.chiming else 0}",
+                state,
             )
         elif command == "RESET":
             self._emit_ok(command)
             self.chiming = False
+            if self.role == "ringer":
+                self._disconnect()
+                self._set_ack_led(False)
+                self.ringing = False
         elif command == "REBOOT":
             self._emit_ok(command)
-            if self.peer:
-                self.peer._set_linked(False)
+            self._disconnect()
             self.boot()
         elif command == "PING":
             self._emit_ok(command)
@@ -156,7 +218,10 @@ class FakeBoard:
 
 
 def fake_pair():
-    """A linked ringer/chime pair, and a serial_factory that hands them out."""
+    """An idle ringer/chime pair, and a serial_factory that hands them out.
+
+    They are not connected — nothing links them until a press does.
+    """
     ringer = FakeBoard("ringer")
     chime = FakeBoard("chime")
     ringer.peer = chime

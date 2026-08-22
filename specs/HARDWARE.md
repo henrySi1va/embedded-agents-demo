@@ -107,8 +107,8 @@ The two boards run the same sketch compiled with a different role flag:
 
 | Role | Build flag | BLE role | Button | LED |
 | --- | --- | --- | --- | --- |
-| `ringer` | `-DROLE_RINGER` | central (scans, connects, writes) | the doorbell button | link status: lit when connected |
-| `chime` | `-DROLE_CHIME` | peripheral (advertises, waits) | unused | the bell: lit while chiming |
+| `ringer` | `-DROLE_RINGER` | central (idle until pressed: scans, connects, writes, disconnects) | the doorbell button | delivery receipt: lit for 1 s once the chime acknowledges the write |
+| `chime` | `-DROLE_CHIME` | peripheral (advertises continuously, waits) | unused | the bell: lit while chiming |
 
 Swapping which physical board is which is a two-line edit in `boards.ini`; no
 rewiring is required.

@@ -16,9 +16,10 @@ import test_doorbell
 SPEC_TESTS = [
     test_doorbell.test_press_lights_the_chime,
     test_doorbell.test_chime_turns_itself_off,
-    test_doorbell.test_press_while_chiming_does_not_retrigger,
+    test_doorbell.test_ringer_confirms_delivery,
+    test_doorbell.test_ringer_drops_the_link_after_ringing,
+    test_doorbell.test_press_while_ringing_is_ignored,
     test_doorbell.test_consecutive_presses_each_ring,
-    test_doorbell.test_ringer_led_follows_the_link,
     test_doorbell.test_chime_recovers_after_reboot,
 ]
 
@@ -43,7 +44,7 @@ def test_simulator_can_fail(fake_ringer, fake_chime):
 
     If the chime never rings, the spec test must notice.
     """
-    fake_chime._serial.peer = None          # ringer's writes now go nowhere
+    fake_chime._serial.peer = None          # the ringer can no longer find it
     fake_ringer._serial.peer = None
     with pytest.raises(AssertionError):
         test_doorbell.test_press_lights_the_chime(fake_ringer, fake_chime)

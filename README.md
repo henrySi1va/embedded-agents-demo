@@ -4,9 +4,13 @@ A demonstration of **test-driven development with a coding agent on real
 embedded hardware**.
 
 Two Arduino Nano 33 IoT boards implement a wireless doorbell over BLE: press the
-button on one board, the LED on the other lights for a second. The interesting
-part is not the doorbell — it is that an agent can write the firmware by running
-a test suite against physical hardware in a loop until it passes.
+button on one board, the LED on the other lights for a second, and the button
+board lights its own LED to confirm the chime got the message. The ringer holds
+no BLE connection while idle — the press is what brings the radio up.
+
+The interesting part is not the doorbell — it is that an agent can write the
+firmware by running a test suite against physical hardware in a loop until it
+passes.
 
 There is no simulator. Every test compiles real firmware, flashes it onto two
 real boards over USB, and drives them over serial.
@@ -156,9 +160,11 @@ port is exclusive and the harness will fail to open it.
 ## The limit worth knowing
 
 The harness reads serial, not photons. A suite can be entirely green with both
-LEDs dark — wrong active-low polarity, or a dead LED, passes every test. The
-`DESIGN.md` coverage table says exactly what is and is not verified. Press the
-button and look at the boards before believing a green run.
+LEDs dark — wrong active-low polarity, or a dead LED, passes every test. It has
+no meter either: "the ringer reports itself disconnected between rings" is the
+closest it gets to proving the low-power behaviour. The `DESIGN.md` coverage
+table says exactly what is and is not verified. Press the button and look at
+both boards before believing a green run.
 
 ---
 
