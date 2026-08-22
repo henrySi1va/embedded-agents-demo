@@ -6,3 +6,6 @@ __pycache__/
 # Hand-written libraries are tracked — add a negation line per library:
 #     !user/libraries/MyLibrary/
 user/libraries/*
+
+# Machine-local permission state — keep it out of the demo repo.
+.claude/settings.local.json
