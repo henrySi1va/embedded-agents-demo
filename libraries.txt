@@ -1,0 +1,8 @@
+# Arduino libraries this project depends on, in the form arduino-cli accepts.
+# The installed tree under user/libraries/ is gitignored; this file is the record.
+#
+# Restore them with:
+#     arduino-cli.exe --config-file arduino-cli.yaml lib install $(grep -v '^#' libraries.txt)
+#
+# After installing a library, pin it here with the version that got installed:
+#     arduino-cli.exe --config-file arduino-cli.yaml lib list

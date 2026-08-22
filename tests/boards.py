@@ -48,8 +48,8 @@ class Config:
     def serial_number(self, role):
         """The configured serial number for `role`, or a complaint if it is unset.
 
-        Checked per role rather than up front so that bring-up with a single
-        board attached does not require filling in both.
+        Checked per role rather than up front so the error names the board that
+        is actually missing.
         """
         serial_number = self.serial_numbers[role]
         if not serial_number or serial_number == "CHANGEME":
@@ -113,11 +113,11 @@ def detected_boards():
     return boards
 
 
-def resolve_ports(config, roles=ROLES):
+def resolve_ports(config):
     """{role: port}, by matching boards.ini serial numbers against what's plugged in."""
     attached = {serial_number: port for serial_number, port, _ in detected_boards()}
     ports = {}
-    for role in roles:
+    for role in ROLES:
         wanted = config.serial_number(role).upper()
         if wanted not in attached:
             raise BoardError(
@@ -131,13 +131,13 @@ def resolve_ports(config, roles=ROLES):
     return ports
 
 
-def firmware_hash(config, sketch=None):
+def firmware_hash(config):
     """Short hash of the sketch sources, baked into the build and reported in READY.
 
     Lets the harness prove it is talking to the firmware it just built rather
     than whatever was already on the board.
     """
-    sketch_dir = ROOT / (sketch or config.sketch)
+    sketch_dir = ROOT / config.sketch
     if not sketch_dir.is_dir():
         raise BoardError(f"sketch directory not found: {sketch_dir}")
     digest = hashlib.sha1()
@@ -148,10 +148,9 @@ def firmware_hash(config, sketch=None):
     return digest.hexdigest()[:8]
 
 
-def compile_role(config, role, fw_hash, sketch=None):
+def compile_role(config, role, fw_hash):
     """Build the sketch for one role into build/<sketch>-<role>/."""
-    sketch = sketch or config.sketch
-    output_dir = f"{BUILD_DIR}/{sketch}-{role}"
+    output_dir = f"{BUILD_DIR}/{config.sketch}-{role}"
     flags = f"-DROLE_{role.upper()} -DFW_HASH={fw_hash}"
     result = run(
         [
@@ -159,7 +158,7 @@ def compile_role(config, role, fw_hash, sketch=None):
             "--fqbn", config.fqbn,
             "--build-property", f"compiler.cpp.extra_flags={flags}",
             "--output-dir", output_dir,
-            sketch,
+            config.sketch,
         ],
         capture_output=True,
     )
@@ -170,15 +169,14 @@ def compile_role(config, role, fw_hash, sketch=None):
     return output_dir
 
 
-def upload_role(config, role, port, sketch=None):
+def upload_role(config, role, port):
     """Flash the built binary for `role` to the board on `port`."""
-    sketch = sketch or config.sketch
     result = run(
         [
             "upload",
             "--fqbn", config.fqbn,
             "-p", port,
-            "--input-dir", f"{BUILD_DIR}/{sketch}-{role}",
+            "--input-dir", f"{BUILD_DIR}/{config.sketch}-{role}",
         ],
         capture_output=True,
     )
