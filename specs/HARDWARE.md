@@ -9,19 +9,29 @@ by the wiring.
 | --- | --- |
 | Board | Arduino Nano 33 IoT |
 | MCU | SAMD21G18A (Cortex-M0+, 48 MHz) |
-| Radio | u-blox NINA-W102 (BLE 4.2, driven over SPI by the host MCU) |
+| Radio | u-blox NINA-W102 (BLE 4.2) |
 | FQBN | `arduino:samd:nano_33_iot` |
 | Core package | `arduino:samd` |
 | Logic level | **3.3 V** — this board is *not* 5 V tolerant |
 | Serial baud | 115200 |
 | Connection | USB (native CDC serial) |
 
+> **The NINA-W102 is running the module firmware it shipped with, which is
+> older than 3.0.0.** It has not been updated, and updating it is out of scope.
+> Anything on the host side that requires NINA firmware 3.0.0 or newer fails at
+> initialisation here, and every command issued afterwards then times out.
+> Check what a dependency expects of the module *before* you build against it:
+> finding out from a failing run costs a full flash-and-test cycle.
+
 ## Pin map
 
-| Function | Digital pin | Silkscreen | Direction | Active state |
-| --- | --- | --- | --- | --- |
-| LED | `D21` | `A7` | output | **active LOW** (LOW = lit) |
-| Button | `D17` | `A3` | input | **active HIGH** (HIGH = pressed) |
+| Function | Digital pin | Silkscreen | Direction | Active state | Interrupt |
+| --- | --- | --- | --- | --- | --- |
+| LED | `D21` | `A7` | output | **active LOW** (LOW = lit) | — |
+| Button | `D17` | `A3` | input | **active HIGH** (HIGH = pressed) | **none** |
+
+> **`D17` has no external-interrupt line.** A3 is `PA10` on this variant, which
+> has no EIC channel.
 
 ### LED — D21 / A7, active low
 

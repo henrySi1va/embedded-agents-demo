@@ -140,9 +140,9 @@ These are not stylistic preferences; the test suite depends on them.
    `digitalWrite` and the `emitEvent` together. The harness reads serial, not
    photons; this is the only thing making a passing test mean a lit LED.
    Remember the LED is **active low**: `digitalWrite(pin, LOW)` is on.
-2. **Both press paths converge.** The button ISR and the `PRESS` command both
-   call one `onButtonPress()`. The tests drive the command; the demo uses a
-   finger; both must exercise identical code.
+2. **Both press paths converge.** The debounced button path and the `PRESS`
+   command both call one `onButtonPress()`. The tests drive the command; the
+   demo uses a finger; both must exercise identical code.
 3. **`RESET` returns both boards to idle without rebooting.** It runs before
    every test: LEDs off, counters cleared, any in-flight ring abandoned, the
    ringer disconnected. It must not re-emit `READY` and must not leave the
@@ -183,7 +183,7 @@ be implemented correctly — they simply fail silently if they are not.
 
 | Behaviour | Why not |
 | --- | --- |
-| Physical button press | Needs a finger; the demo covers it. The `PRESS` command shares the code path, so only the ISR and debounce are untested |
+| Physical button press | Needs a finger; the demo covers it. The `PRESS` command shares the code path, so only the button path and its debounce are untested |
 | Debounce timing | Only reachable through the physical button |
 | **The LEDs are actually lit** | The harness cannot see light. Events prove the pin was written, not that the LED works — a backwards active-low polarity or a dead LED passes every test |
 | **Actual power draw** | Needs a meter. `link=down` between rings is a proxy for "radio idle", not a measurement — a firmware that scans continuously and merely refuses to connect would pass |
