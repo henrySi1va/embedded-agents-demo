@@ -52,7 +52,7 @@ intended starting point, not a broken checkout.
 - **The installed tree is gitignored; `libraries.txt` is the record.** After
   installing a third-party library, add it to `libraries.txt` pinned to the
   version you actually got (`arduino-cli.exe --config-file arduino-cli.yaml lib
-  list` prints it), e.g. `ArduinoBLE@1.3.7`. A library you write by hand is
+  list` prints it), e.g. `Servo@1.2.2`. A library you write by hand is
   tracked instead — add a `!user/libraries/<Name>/` line to `.gitignore`.
 - `boards.ini` maps each role to a physical board by USB serial number.
 - Do not edit `tests/` to make the suite pass. It is the specification.

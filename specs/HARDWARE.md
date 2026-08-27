@@ -9,7 +9,7 @@ by the wiring.
 | --- | --- |
 | Board | Arduino Nano 33 IoT |
 | MCU | SAMD21G18A (Cortex-M0+, 48 MHz) |
-| Radio | u-blox NINA-W102 (BLE via the `ArduinoBLE` library) |
+| Radio | u-blox NINA-W102 (BLE 4.2, driven over SPI by the host MCU) |
 | FQBN | `arduino:samd:nano_33_iot` |
 | Core package | `arduino:samd` |
 | Logic level | **3.3 V** — this board is *not* 5 V tolerant |

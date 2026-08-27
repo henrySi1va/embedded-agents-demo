@@ -100,9 +100,8 @@ idle. Its LED is the delivery receipt.
 
 `setAckLed(true)` fires only after the **write is acknowledged by the chime's
 BLE stack** — that is, a GATT write *request* (write with response), not a write
-command. `ArduinoBLE`'s `BLECharacteristic::writeValue()` returns whether the
-peer acknowledged; that return value is the only thing allowed to light the
-receipt LED.
+command. Whatever your BLE stack reports as the peer's acknowledgement of that
+write is the only thing allowed to light the receipt LED.
 
 Lighting the LED when the button is pressed, or when the connection succeeds,
 defeats the entire point: the person at the door would get a receipt for a
