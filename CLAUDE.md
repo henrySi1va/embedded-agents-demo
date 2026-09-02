@@ -31,8 +31,9 @@ passed straight through to pytest (`-k`, `-x`, `--tb=long`).
 
 Every failure prints an interleaved, host-ordered serial transcript of both
 boards. Start debugging there, not with the assertion message — a healthy ring
-reads `PRESS`, `LINK_UP`, `RING_SENT`, `ACK_LED_ON`, `LINK_DOWN`, `CHIME_ON`,
-`CHIME_OFF`, `ACK_LED_OFF`, and the missing line tells you where it broke.
+reads `PRESS`, `ACK_LED_BLINK`, `LINK_UP`, `RING_SENT`, `ACK_LED_ON`,
+`LINK_DOWN`, `CHIME_ON`, `CHIME_OFF`, `ACK_LED_OFF`, and the missing line tells
+you where it broke.
 
 **The tests fail at the start.** `doorbell/` does not exist yet. That is the
 intended starting point, not a broken checkout.

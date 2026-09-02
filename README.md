@@ -4,9 +4,10 @@ A demonstration of **test-driven development with a coding agent on real
 embedded hardware**.
 
 Two Arduino Nano 33 IoT boards implement a wireless doorbell over BLE: press the
-button on one board, the LED on the other lights for a second, and the button
-board lights its own LED to confirm the chime got the message. The ringer holds
-no BLE connection while idle — the press is what brings the radio up.
+button on one board, the LED on the other lights for three seconds, and the
+button board blinks its own LED while it works and then holds it solid for three
+seconds to confirm the chime got the message. The ringer's radio is off while
+idle — the press is what powers it up.
 
 The interesting part is not the doorbell — it is that an agent can write the
 firmware by running a test suite against physical hardware in a loop until it
@@ -73,9 +74,9 @@ Serial transcript (both boards, host-ordered)
 The ringer never found the chime — and the chime said nothing at all in that
 window, which points at the chime's advertising rather than at the ringer. That
 is the intended debugging experience: start with the transcript, not with the
-assertion message. A ring that works reads `PRESS`, `LINK_UP`, `RING_SENT`,
-`ACK_LED_ON`, `LINK_DOWN`, `CHIME_ON`, `CHIME_OFF`, `ACK_LED_OFF` — a missing
-line in that sequence says where it broke.
+assertion message. A ring that works reads `PRESS`, `ACK_LED_BLINK`, `LINK_UP`,
+`RING_SENT`, `ACK_LED_ON`, `LINK_DOWN`, `CHIME_ON`, `CHIME_OFF`, `ACK_LED_OFF` —
+a missing line in that sequence says where it broke.
 
 ## Repository layout
 
@@ -153,9 +154,11 @@ port is exclusive and the harness will fail to open it.
 The harness reads serial, not photons. A suite can be entirely green with both
 LEDs dark — wrong active-low polarity, or a dead LED, passes every test. It has
 no meter either: "the ringer reports itself disconnected between rings" is the
-closest it gets to proving the low-power behaviour. The `specs/DESIGN.md`
-coverage table says exactly what is and is not verified. Press the button and
-look at both boards before believing a green run.
+closest it gets to proving the low-power behaviour, and it cannot tell a radio
+powered down with `BLE.end()` from one left initialised and quiet. The
+`specs/DESIGN.md` coverage table says exactly what is and is not verified. Press
+the button and watch one full cycle on both boards before believing a green
+run.
 
 ---
 
