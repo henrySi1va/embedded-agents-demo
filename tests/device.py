@@ -181,22 +181,6 @@ class Device:
             if all(line.fields.get(k) == str(v) for k, v in fields.items()):
                 return line
 
-    def expect_ok(self, command, timeout=5.0):
-        """Wait for `OK cmd=<command>`, the acknowledgement of a sent command."""
-        deadline = time.monotonic() + timeout
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise DeviceTimeout(
-                    f"{self.role}: no 'OK cmd={command}' within {timeout:.1f}s"
-                )
-            try:
-                line = self._queue.get(timeout=min(remaining, 0.25))
-            except queue.Empty:
-                continue
-            if line.kind == "OK" and line.fields.get("cmd") == command:
-                return line
-
     def expect_ready(self, timeout=15.0):
         """Wait for the boot banner. Returns the READY Line."""
         deadline = time.monotonic() + timeout

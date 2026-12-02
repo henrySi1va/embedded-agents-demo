@@ -1,3 +1,11 @@
 build/
 __pycache__/
 .pytest_cache/
+
+# Third-party libraries are installed by arduino-cli; libraries.txt is the record.
+# Hand-written libraries are tracked — add a negation line per library:
+#     !user/libraries/MyLibrary/
+user/libraries/*
+
+# Machine-local permission state — keep it out of the demo repo.
+.claude/settings.local.json

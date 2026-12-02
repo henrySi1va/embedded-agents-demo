@@ -94,26 +94,6 @@ def main():
 
     parser = argparse.ArgumentParser(add_help=True)
     parser.add_argument("--list", action="store_true", help="list attached boards and exit")
-    parser.add_argument(
-        "--selftest",
-        action="store_true",
-        help="test the harness itself against simulated boards (no hardware)",
-    )
-    parser.add_argument(
-        "--smoke",
-        action="store_true",
-        help="flash the smoke firmware to both boards and verify the plumbing",
-    )
-    parser.add_argument(
-        "--only",
-        choices=boards.ROLES,
-        help="work with a single board — useful during bring-up",
-    )
-    parser.add_argument(
-        "--button",
-        action="store_true",
-        help="include the manual button test (each board blinks, then you press it)",
-    )
     parser.add_argument("--no-compile", action="store_true", help="skip compiling")
     parser.add_argument("--no-upload", action="store_true", help="skip uploading")
     parser.add_argument(_RELAUNCH_FLAG, action="store_true", help=argparse.SUPPRESS)
@@ -125,52 +105,33 @@ def main():
     if not check_dependencies():
         return 2
 
-    if args.selftest:
-        # No boards, no arduino-cli, no compile or upload.
-        return subprocess.call(
-            [sys.executable, "-m", "pytest", "selftests"] + pytest_args,
-            cwd=boards.ROOT,
-        )
-
-    # --smoke swaps in the reference firmware and its own tests; everything else
-    # about the run is identical.
-    sketch = "smoke" if args.smoke else None
-    test_path = "smoketests" if args.smoke else "tests"
-    roles = (args.only,) if args.only else boards.ROLES
-
     try:
         boards.require_serial_access()
         config = boards.Config()
-        ports = boards.resolve_ports(config, roles)
-        fw_hash = boards.firmware_hash(config, sketch)
+        ports = boards.resolve_ports(config)
+        fw_hash = boards.firmware_hash(config)
 
         if not args.no_compile:
-            for role in roles:
-                print(f"compiling {sketch or config.sketch} for {role} (fw {fw_hash}) ...")
-                boards.compile_role(config, role, fw_hash, sketch)
+            for role in boards.ROLES:
+                print(f"compiling {config.sketch} for {role} (fw {fw_hash}) ...")
+                boards.compile_role(config, role, fw_hash)
 
         if not args.no_upload:
-            for role in roles:
+            for role in boards.ROLES:
                 print(f"uploading {role} -> {ports[role]} ...")
-                boards.upload_role(config, role, ports[role], sketch)
+                boards.upload_role(config, role, ports[role])
     except boards.BoardError as error:
         print(f"\nsetup failed: {error}", file=sys.stderr)
         return 2
 
     environment = dict(os.environ)
-    environment["DOORBELL_ROLES"] = ",".join(roles)
-    if args.button:
-        # -s so the "press now" prompt reaches the terminal instead of pytest's
-        # captured output.
-        environment["DOORBELL_BUTTON"] = "1"
-        pytest_args = ["-s"] + pytest_args
     if not args.no_upload:
         # Lets the fixtures verify the boards are running the build we just made.
         environment["DOORBELL_FW"] = fw_hash
 
     print("running tests ...\n")
     return subprocess.call(
-        [sys.executable, "-m", "pytest", test_path] + pytest_args,
+        [sys.executable, "-m", "pytest", "tests"] + pytest_args,
         cwd=boards.ROOT,
         env=environment,
     )
